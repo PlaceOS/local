@@ -425,6 +425,47 @@ services:
         limits:
           memory: "250m"
 
+  self-service: # Self signup, tenancy and billing portal (place-technology/self-service)
+    # Built from a sibling checkout until images are published:
+    #   docker compose --profile self-service up -d --build self-service
+    build: ../self-service
+    image: placeos/self-service:local
+    profiles:
+      - self-service
+    restart: always
+    container_name: self-service
+    hostname: self-service
+    <<: [*std-network,*std-logging,*cap-drop]
+    depends_on:
+      - postgres
+      - rest-api
+    ports:
+      - 3100:3100
+    env_file:
+      - *secret-key-env # PLACE_SERVER_SECRET and JWT_SECRET, shared with the platform
+    environment:
+      <<: [*deployment-env,*postgresdb-client-env]
+      PUBLIC_URL: ${SELF_SERVICE_URL:-http://localhost:3100}
+      # tenants are `<slug>.localhost:8443`, which browsers resolve locally
+      TENANT_DOMAIN_SUFFIX: ${SELF_SERVICE_TENANT_SUFFIX:-localhost:8443}
+      PLACE_API_URL: ${SELF_SERVICE_PLACE_API_URL:-http://api:3000}
+      COOKIE_SESSION_SECRET: ${SELF_SERVICE_COOKIE_SECRET:-}
+      GOOGLE_CLIENT_ID: ${SELF_SERVICE_GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${SELF_SERVICE_GOOGLE_CLIENT_SECRET:-}
+      MICROSOFT_CLIENT_ID: ${SELF_SERVICE_MICROSOFT_CLIENT_ID:-}
+      MICROSOFT_CLIENT_SECRET: ${SELF_SERVICE_MICROSOFT_CLIENT_SECRET:-}
+      # without SMTP_HOST confirmation emails are written to the log
+      SMTP_HOST: ${SELF_SERVICE_SMTP_HOST:-}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      SIGNAGE_UNIT_AMOUNT: ${SIGNAGE_UNIT_AMOUNT:-1500}
+      CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
+      CLOUDFLARE_ZONE_ID: ${CLOUDFLARE_ZONE_ID:-}
+    deploy:
+      resources:
+        limits:
+          memory: "500m"
+
   nginx:
     image: ${PLACE_NGINX_REGISTRY:-docker.io}/placeos/nginx:${PLACE_NGINX_TAG:-latest}
     restart: always
