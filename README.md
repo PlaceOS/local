@@ -221,6 +221,27 @@ Arguments:
     -h, --help              Display this message.
 ```
 
+## Self-service portal
+
+The [self-service](https://github.com/place-technology/self-service) portal (signup, tenants, signage setup and billing) is behind the `self-service` profile and builds from a sibling checkout of that repository:
+
+```shell
+docker compose --profile self-service up -d --build self-service
+```
+
+It listens on <http://localhost:3100>. Tenants it creates are `<slug>.localhost:8443`, which browsers resolve to this machine. Settings come from `.env`, all optional:
+
+| Variable | Purpose |
+| --- | --- |
+| `SELF_SERVICE_GOOGLE_CLIENT_ID`, `SELF_SERVICE_GOOGLE_CLIENT_SECRET` | Google sign in, redirect URI `http://localhost:3100/auth/google/callback` |
+| `SELF_SERVICE_MICROSOFT_CLIENT_ID`, `SELF_SERVICE_MICROSOFT_CLIENT_SECRET` | Microsoft work account sign in, redirect URI `http://localhost:3100/auth/microsoft/callback` |
+| `SELF_SERVICE_SMTP_HOST` | without it confirmation links are written to the container log |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe test mode, forward webhooks with `stripe listen --forward-to localhost:3100/api/stripe/webhooks` |
+| `SIGNAGE_UNIT_AMOUNT` | default signage price per display in cents (1500) |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ZONE_ID` | custom domains |
+
+Run a billing job by hand with `docker exec self-service self-service --run=billing` (also `usage`, `reconcile`, `domains`).
+
 ## Service Graph
 
 ![Service graph for PlaceOS](/images/service-graph.png)
